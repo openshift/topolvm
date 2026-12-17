@@ -13,7 +13,7 @@ See [Getting Started](https://github.com/topolvm/topolvm/blob/topolvm-chart-v17.
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| cert-manager.enabled | bool | `false` | Install cert-manager together. # ref: https://cert-manager.io/docs/installation/kubernetes/#installing-with-helm |
+| cert-manager.enabled | bool | `false` | DEPRECATED: Install cert-manager together. This will be removed in a future release. Install cert-manager separately instead. # ref: https://cert-manager.io/docs/installation/helm/ |
 | controller.additionalContainers | list | `[]` | Define extra containers to add to the Deployment. Please ensure not to use any existing container names. |
 | controller.affinity | string | `"podAntiAffinity:\n  requiredDuringSchedulingIgnoredDuringExecution:\n    - labelSelector:\n        matchExpressions:\n          - key: app.kubernetes.io/component\n            operator: In\n            values:\n              - controller\n          - key: app.kubernetes.io/name\n            operator: In\n            values:\n              - {{ include \"topolvm.name\" . }}\n      topologyKey: kubernetes.io/hostname\n"` | Specify affinity. # ref: https://kubernetes.io/docs/concepts/configuration/assign-pod-node/#affinity-and-anti-affinity |
 | controller.args | list | `[]` | Arguments to be passed to the command. |
@@ -128,6 +128,7 @@ See [Getting Started](https://github.com/topolvm/topolvm/blob/topolvm-chart-v17.
 | node.securityContext.privileged | bool | `true` |  |
 | node.tolerations | list | `[]` | Specify tolerations. # ref: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/ |
 | node.updateStrategy | object | `{}` | Specify updateStrategy. |
+| node.volumeHealth | bool | `true` | Specify whether to report the volume condition in NodeGetVolumeStats. It runs LVM commands for every volume on every stats request, and kubelet uses the result only with the CSIVolumeHealth feature gate enabled. |
 | node.volumeMounts.topolvmNode | list | `[]` | Specify volumes. |
 | node.volumes | list | `[]` | Specify volumes. |
 | priorityClass.enabled | bool | `true` | Install priorityClass. |
