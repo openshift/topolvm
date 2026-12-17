@@ -255,6 +255,8 @@ common/create-vg:
 			$$($(SUDO) losetup -j $(BACKING_STORE)/backing_store$(ID)_$$((i*2+1)) | cut -d: -f1) \
 			$$($(SUDO) losetup -j $(BACKING_STORE)/backing_store$(ID)_$$((i*2+2)) | cut -d: -f1); \
 	done
+	# Tag one of the PVs in node$(ID)-raid1-2 for testing physical-volumes of lvcreate-option-classes.
+	$(SUDO) pvchange --addtag e2e-single-pv $$($(SUDO) losetup -j $(BACKING_STORE)/backing_store$(ID)_6 | cut -d: -f1)
 
 	# Create Volume Group for thinpool
 	truncate --size=5G $(BACKING_STORE)/backing_store$(ID)_7
@@ -287,13 +289,14 @@ common/remove-vg:
 
 .PHONY: common/setup-components
 common/setup-components: $(HELM) $(KUBECTL)
-	@echo apply certmanager CRDs
-	$(KUBECTL) apply -f https://github.com/cert-manager/cert-manager/releases/download/$(CERT_MANAGER_VERSION)/cert-manager.crds.yaml
+	@echo install cert-manager
+	$(HELM) repo add jetstack https://charts.jetstack.io
+	$(HELM) repo update
+	$(HELM) install --namespace=cert-manager --create-namespace cert-manager jetstack/cert-manager \
+		--version $(CERT_MANAGER_VERSION) --set crds.enabled=true --wait
 
 	@echo install TopoLVM
 	$(KUBECTL) create namespace topolvm-system
-	$(HELM) repo add jetstack https://charts.jetstack.io
-	$(HELM) repo update
 	$(HELM) dependency build ../../charts/topolvm/
 	$(HELM) install --namespace=topolvm-system topolvm ../../charts/topolvm/ $(patsubst %,-f %,$(HELM_VALUES_FILES))
 	$(KUBECTL) wait --for=condition=available --timeout=120s -n topolvm-system deployments/topolvm-controller

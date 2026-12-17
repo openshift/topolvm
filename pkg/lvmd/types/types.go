@@ -34,10 +34,6 @@ type DeviceClass struct {
 	LVCreateOptions []string `json:"lvcreate-options"`
 	// Type is the name of logical volume target, supports 'thick' (default) or 'thin' currently
 	Type DeviceType `json:"type"`
-	// OverheadFactor is a multiplier that accounts for RAID overhead when reporting
-	// available capacity. Reported free space is divided by this factor.
-	// Must be >= 1.0 when set. Defaults to 1.0 (no overhead).
-	OverheadFactor *float64 `json:"overhead-factor,omitempty"`
 	// ThinPoolConfig holds the configuration for thinpool in this volume group corresponding to the device-class
 	ThinPoolConfig *ThinPoolConfig `json:"thin-pool"`
 }
@@ -47,4 +43,8 @@ type LvcreateOptionClass struct {
 	Name string `json:"name"`
 	// Options are extra arguments to pass to lvcreate
 	Options []string `json:"options"`
+	// PhysicalVolumes are PVs (device paths or @tags) passed to lvcreate after the VG name
+	// to restrict allocation to them. This is an experimental feature; use it at your own risk.
+	// It is supported only for thick device-classes.
+	PhysicalVolumes []string `json:"physical-volumes"`
 }
