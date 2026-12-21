@@ -9,12 +9,17 @@ Kubernetes controller to implement dynamic volume provisioning.
 
 - [`GET_VOLUME_STATS`](https://github.com/container-storage-interface/spec/blob/v1.1.0/spec.md#nodegetvolumestats)
 - [`EXPAND_VOLUME`](https://github.com/container-storage-interface/spec/blob/v1.1.0/spec.md#nodeexpandvolume)
+- [`VOLUME_CONDITION`](https://github.com/container-storage-interface/spec/blob/v1.5.0/spec.md#nodegetvolumestats)
 
 
 ## Dynamic Volume Provisioning
 
-`topolvm-node` watches [`LogicalVolume`](./crd-logical-volume.md) and creates
-or deletes LVM logical volumes by sending requests to [`LVMd`](./lvmd.md).
+`topolvm-node` watches only [`LogicalVolume`](./logical-volume-crd.md) resources
+whose `spec.nodeName` matches the local node. It sends requests to
+[`LVMd`](./lvmd.md) to create or delete LVM logical volumes.
+
+If you manage the CRD separately, update it before upgrading `topolvm-node`
+so the API server accepts the `spec.nodeName` field selector.
 
 ### Create a Logical Volume
 
@@ -107,6 +112,7 @@ to clean up PVCs and associated Pods bound to the node.
 | `lvmd-socket`          | string | `/run/topolvm/lvmd.sock`        | UNIX domain socket of `LVMd` service.  |
 | `metrics-bind-address` | string | `:8080`                         | Bind address for the metrics endpoint. |
 | `secure-metrics-server`| bool   | `false`                         | Secures the metrics server.            |
+| `enable-volume-health` | bool   | `true`                          | Report the volume condition.           |
 | `nodename`             | string |                                 | `Node` resource name.                  |
 
 ## Environment Variables

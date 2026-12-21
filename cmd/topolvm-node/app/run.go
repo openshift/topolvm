@@ -75,6 +75,7 @@ func subMain(ctx context.Context) error {
 		Metrics:          metricsServerOptions,
 		LeaderElection:   false,
 		PprofBindAddress: config.profilingBindAddress,
+		Cache:            clientwrapper.NodeCacheOptions(nodename),
 	})
 	if err != nil {
 		setupLog.Error(err, "unable to start manager")
@@ -99,6 +100,9 @@ func subMain(ctx context.Context) error {
 				return fmt.Errorf("cannot set both --lvm-path and lvm-command-prefix")
 			}
 			lvmd.SetLVMCommandPrefix(config.lvmd.LVMCommandPrefix)
+		}
+		if config.lvmd.LVMCommandWarningThreshold != nil {
+			lvmd.SetLVMCommandWarningThreshold(config.lvmd.LVMCommandWarningThreshold.Duration)
 		}
 
 		lvService, vgService = lvmd.NewEmbeddedServiceClients(
@@ -142,7 +146,13 @@ func subMain(ctx context.Context) error {
 	// Add gRPC server to manager.
 	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(ErrorLoggingInterceptor))
 	csi.RegisterIdentityServer(grpcServer, driver.NewIdentityServer(checker.Ready))
-	nodeServer, err := driver.NewNodeServer(nodename, vgService, lvService, mgr) // adjusted signature
+	nodeServer, err := driver.NewNodeServerWithSettings(
+		nodename,
+		vgService,
+		lvService,
+		mgr,
+		driver.NodeServerSettings{VolumeHealth: config.volumeHealth},
+	)
 	if err != nil {
 		return err
 	}
