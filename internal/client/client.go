@@ -7,11 +7,14 @@ import (
 	"github.com/topolvm/topolvm"
 	topolvmlegacyv1 "github.com/topolvm/topolvm/api/legacy/v1"
 	topolvmv1 "github.com/topolvm/topolvm/api/v1"
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -23,6 +26,22 @@ const (
 var (
 	group = topolvmv1.GroupVersion.Group
 )
+
+// NodeCacheOptions restricts topolvm-node's cache to its own Node and LogicalVolumes.
+func NodeCacheOptions(nodeName string) cache.Options {
+	// controller-runtime resolves every ByObject entry, but Helm installs only one CRD.
+	var lv client.Object = &topolvmv1.LogicalVolume{}
+	if topolvm.UseLegacy() {
+		lv = &topolvmlegacyv1.LogicalVolume{}
+	}
+
+	return cache.Options{
+		ByObject: map[client.Object]cache.ByObject{
+			&corev1.Node{}: {Field: fields.OneTermEqualSelector("metadata.name", nodeName)},
+			lv:             {Field: fields.OneTermEqualSelector("spec.nodeName", nodeName)},
+		},
+	}
+}
 
 type wrappedReader struct {
 	client client.Reader
@@ -377,13 +396,6 @@ func (c *wrappedSubResourceClient) Create(ctx context.Context, obj client.Object
 	return fmt.Errorf("wrappedSubResourceClient.Create is not implemented")
 }
 
-func (c *wrappedSubResourceClient) Apply(ctx context.Context, obj runtime.ApplyConfiguration, opts ...client.SubResourceApplyOption) error {
-	// - This method is currently not used in TopoLVM.
-	// - To implement this method, tests are required, but there are no similar tests
-	//   implemented in the upstream code, and we will need a lot of effort to study it.
-	return fmt.Errorf("wrappedSubResourceClient.Apply is not implemented")
-}
-
 func (c *wrappedSubResourceClient) Update(ctx context.Context, obj client.Object, opts ...client.SubResourceUpdateOption) error {
 	sc := c.client.SubResource(c.subResource)
 	gvk := obj.GetObjectKind().GroupVersionKind()
@@ -457,3 +469,7 @@ func (c *wrappedSubResourceClient) Patch(ctx context.Context, obj client.Object,
 	return sc.Patch(ctx, obj, patch, opts...)
 }
 
+func (c *wrappedSubResourceClient) Apply(ctx context.Context, obj runtime.ApplyConfiguration, opts ...client.SubResourceApplyOption) error {
+	// We're not using SubResource Apply currently, so we can safely return an error here.
+	return fmt.Errorf("wrappedSubResourceClient.Apply is not implemented")
+}
